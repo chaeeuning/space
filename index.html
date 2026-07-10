@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <!-- 문서의 문자 인코딩을 UTF-8로 설정하여 한국어가 깨지지 않도록 합니다. -->
+    <meta charset="UTF-8">
+    
+    <!-- 모바일 기기 등 다양한 화면 크기에 맞게 배율을 조정하는 반응형 뷰포트 설정입니다. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>행성별 체중 변환기</title>
+    
+    <style>
+        /* 우주 테마 색상 변수 설정 */
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(30, 41, 59, 0.75);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-color: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.4);
+            --btn-gradient: linear-gradient(135deg, #6366f1, #a855f7);
+            --error-color: #f87171;
+            --success-color: #34d399;
+        }
+
+        /* 기본 화면 설정: Flexbox를 사용하여 화면 중앙에 카드와 푸터 배치 */
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 20% 30%, #1e1b4b 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, #030712 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #111827 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column; /* 카드와 푸터를 세로로 정렬 */
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px 20px 20px; /* 푸터 여백을 고려한 패딩 조정 */
+            box-sizing: border-box;
+        }
+
+        /* 메인 콘텐츠 카드 디자인 (반응형 대응 및 유리 질감 효과) */
+        main {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px); 
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 40px 30px;
+            width: 100%;
+            max-width: 480px; /* 데스크톱 최대 가로폭 제한 */
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7),
+                        0 0 40px rgba(99, 102, 241, 0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+            transition: transform 0.3s ease;
+        }
+
+        /* 헤더 텍스트 디자인 */
+        header {
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0 0 12px 0;
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+            color: transparent;
+            /* 글자에 우주 느낌의 그라데이션 색상 적용 */
+            background-clip: text;
+            -webkit-background-clip: text;
+            background-image: linear-gradient(135deg, #38bdf8, #818cf8, #c084fc);
+        }
+
+        header p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* 입력 및 선택 영역 레이아웃 */
+        section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 입력 힌트 또는 유효성 실시간 상태 표시 */
+        .input-hint {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: color 0.2s ease;
+        }
+
+        .input-hint.error {
+            color: var(--error-color);
+        }
+
+        .input-hint.success {
+            color: var(--success-color);
+        }
+
+        /* 입력창 및 드롭다운 메뉴 스타일 */
+        input, select {
+            width: 100%;
+            padding: 16px;
+            background-color: rgba(15, 23, 42, 0.6);
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 1.05rem;
+            font-weight: 500;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        /* 입력 폼 상태별 디자인 */
+        input:hover, select:hover {
+            border-color: rgba(56, 189, 248, 0.3);
+            background-color: rgba(15, 23, 42, 0.8);
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent-color);
+            background-color: rgba(15, 23, 42, 0.9);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        /* 드롭다운 옵션 스타일 */
+        option {
+            background-color: #0f172a;
+            color: var(--text-main);
+            padding: 10px;
+        }
+
+        /* 변환 실행 버튼 */
+        button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background-image: var(--btn-gradient);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.2);
+        }
+
+        /* 버튼 호버 및 클릭 액션 효과 */
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(168, 85, 247, 0.4);
+            filter: brightness(1.1);
+        }
+
+        button:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 6px rgba(168, 85, 247, 0.2);
+        }
+
+        /* 결과 표시 영역 */
+        .result-section {
+            margin-top: 5px;
+            padding: 24px;
+            background-image: linear-gradient(180deg, rgba(56, 189, 248, 0.03) 0%, rgba(99, 102, 241, 0.05) 100%);
+            border: 1px solid rgba(56, 189, 248, 0.15);
+            border-radius: 16px;
+            text-align: center;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .result-section h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            letter-spacing: 0.05em;
+        }
+
+        #resultDisplay {
+            width: 100%;
+        }
+
+        #resultDisplay p {
+            margin: 4px 0;
+            font-size: 1.05rem;
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+
+        /* 결과 강조 인라인 스타일 */
+        .highlight {
+            color: #c084fc;
+            font-weight: 800;
+        }
+        
+        .planet-highlight {
+            color: var(--accent-color);
+            font-weight: 800;
+            font-size: 1.3rem;
+            text-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+        }
+
+        /* 우주 상식 및 중력 정보 텍스트 */
+        .planet-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            background-color: rgba(15, 23, 42, 0.4);
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-top: 12px !important;
+            border-left: 3px solid var(--accent-color);
+            text-align: left;
+        }
+
+        /* 유효성 오류 및 대기 알림 메시지 디자인 */
+        .error-message {
+            color: var(--error-color);
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .welcome-message {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* 화면 하단 저작권 표시 푸터 영역 스타일 */
+        footer {
+            margin-top: 30px; /* 카드와의 간격 마련 */
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            letter-spacing: 0.03em;
+            line-height: 1.5;
+            opacity: 0.7; /* 우주 배경 뒤로 부드럽게 감돌도록 반투명 설정 */
+            transition: opacity 0.3s ease;
+        }
+
+        footer:hover {
+            opacity: 1; /* 마우스를 올리면 선명해집니다. */
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <!-- 타이틀 및 소개글 -->
+        <header>
+            <h1>우주 체중계</h1>
+            <p>신비로운 태양계의 행성들을 여행한다면 내 몸무게는 어떻게 변할까요?</p>
+        </header>
+
+        <!-- 몸무게 입력란 -->
+        <section class="input-section">
+            <label for="weightInput">
+                지구 몸무게 (kg)
+                <span id="validationHint" class="input-hint">입력 대기 중</span>
+            </label>
+            <input type="number" id="weightInput" placeholder="예: 60" min="0" step="0.1" autofocus autocomplete="off">
+        </section>
+
+        <!-- 행성 선택란 -->
+        <section class="select-section">
+            <label for="planetSelect">방문할 우주 천체</label>
+            <select id="planetSelect">
+                <option value="mercury">수성 (Mercury) ☄️</option>
+                <option value="venus">금성 (Venus) 🪐</option>
+                <option value="earth" selected>지구 (Earth) 🌍</option>
+                <option value="moon">달 (Moon) 🌙</option>
+                <option value="mars">화성 (Mars) 🔴</option>
+                <option value="jupiter">목성 (Jupiter) 🌀</option>
+                <option value="saturn">토성 (Saturn) 🪐</option>
+                <option value="uranus">천왕성 (Uranus) 🔵</option>
+                <option value="neptune">해왕성 (Neptune) 🌊</option>
+            </select>
+        </section>
+
+        <!-- 계산 버튼 -->
+        <section class="action-section">
+            <button type="button" id="calculateBtn">중력 변환 시작하기</button>
+        </section>
+
+        <!-- 결과 표시 영역 -->
+        <section class="result-section">
+            <h2>우주 체중 측정 결과</h2>
+            <div id="resultDisplay">
+                <p class="welcome-message">지구 몸무게를 입력하시면 행성별 중력이 실시간으로 계산됩니다.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- 저작권 및 제작자 정보 푸터 -->
+    <footer>
+        <p>© 2026 윤채은. All rights reserved.</p>
+        <p>Made by 윤채은</p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 사용할 DOM 요소들을 취득합니다.
+            const weightInput = document.getElementById('weightInput');
+            const planetSelect = document.getElementById('planetSelect');
+            const calculateBtn = document.getElementById('calculateBtn');
+            const resultDisplay = document.getElementById('resultDisplay');
+            const validationHint = document.getElementById('validationHint');
+
+            // 천체 정보 및 지구 대비 상대적 중력 상수, 교육적 지식을 담은 사전 정의 데이터
+            const planets = {
+                mercury: { 
+                    name: '수성', 
+                    ratio: 0.378, 
+                    description: '태양과 가장 가까워 낮에는 뜨겁고 밤에는 몹시 추운 천체예요. 공기가 없어 밤하늘의 우주를 그대로 볼 수 있답니다.' 
+                },
+                venus: { 
+                    name: '금성', 
+                    ratio: 0.907, 
+                    description: '두꺼운 황산 구름과 이산화탄소 대기로 뒤덮여 있어 태양계에서 가장 뜨거운 온실지옥 행성이에요.' 
+                },
+                earth: { 
+                    name: '지구', 
+                    ratio: 1.0, 
+                    description: '물이 존재하고 대기 장벽이 건강하게 작동하여 우리 인류와 수많은 생명이 살아 숨 쉬는 유일한 행성이에요.' 
+                },
+                moon: { 
+                    name: '달', 
+                    ratio: 0.166, 
+                    description: '지구의 하나뿐인 위성으로 중력이 매우 약해요. 이곳에서는 지구보다 무려 6배나 더 높이 뛰어오를 수 있습니다!' 
+                },
+                mars: { 
+                    name: '화성', 
+                    ratio: 0.379, 
+                    description: '토양에 산화철(녹슨 철) 성분이 많아 붉은색을 띠는 행성이에요. 인류의 두 번째 개척지 후보로 주목받고 있답니다.' 
+                },
+                jupiter: { 
+                    name: '목성', 
+                    ratio: 2.528, 
+                    description: '태양계 최대 크기를 가진 거대 가스 행성이에요. 엄청난 중력 때문에 우리 지구 체중의 2.5배가 넘어 걷기조차 힘들 거예요!' 
+                },
+                saturn: { 
+                    name: '토성', 
+                    ratio: 1.065, 
+                    description: '수많은 얼음과 먼지 조각으로 이루어진 아름다운 고리를 가졌어요. 물에 띄울 수 있을 정도로 밀도가 매우 낮답니다.' 
+                },
+                uranus: { 
+                    name: '천왕성', 
+                    ratio: 0.889, 
+                    description: '메탄 대기층 때문에 에메랄드빛 청록색으로 빛나요. 자전축이 완전히 옆으로 누워 굴러가듯 공전하는 특징이 있습니다.' 
+                },
+                neptune: { 
+                    name: '해왕성', 
+                    ratio: 1.125, 
+                    description: '태양계의 가장 자리에 위치한 가스 행성으로, 시속 2,000km가 넘는 초강력 태풍과 찬 바람이 부는 아주 시린 푸른색 행성이에요.' 
+                }
+            };
+
+            // 체중 변환 연산 및 유효성 검사 함수
+            function processWeightConversion() {
+                const rawValue = weightInput.value;
+                const trimmedValue = rawValue.trim();
+
+                // 1단계: 빈 값 검증 (친절한 오류 메시지 제공)
+                if (trimmedValue === "") {
+                    validationHint.textContent = "⚠️ 입력되지 않음";
+                    validationHint.className = "input-hint error";
+                    resultDisplay.innerHTML = `
+                        <p class="error-message">몸무게가 비어있어요!<br>지구에서의 몸무게를 먼저 입력해 주세요.</p>
+                    `;
+                    return;
+                }
+
+                const weight = parseFloat(trimmedValue);
+
+                // 2단계: 양수가 아니거나 올바르지 않은 수 검증
+                if (isNaN(weight) || weight <= 0) {
+                    validationHint.textContent = "❌ 잘못된 값";
+                    validationHint.className = "input-hint error";
+                    resultDisplay.innerHTML = `
+                        <p class="error-message">올바른 몸무게를 적어주세요!<br>0보다 큰 숫자를 입력해야 올바른 변환이 가능합니다.</p>
+                    `;
+                    return;
+                }
+
+                // 입력값 정상 통과 시 상태 변경
+                validationHint.textContent = "✓ 정상 입력됨";
+                validationHint.className = "input-hint success";
+
+                // 선택된 천체의 스펙 시트 조회
+                const selectedPlanetKey = planetSelect.value;
+                const planet = planets[selectedPlanetKey];
+
+                // 행성별 몸무게 계산 및 포맷팅 (소수점 둘째 자리까지 반올림)
+                const computedWeight = (weight * planet.ratio).toFixed(2);
+                const gravityPercent = (planet.ratio * 100).toFixed(1);
+
+                // 결과를 다채로운 디자인 요소와 함께 동적 출력
+                resultDisplay.innerHTML = `
+                    <p>지구에서 <span class="highlight">${weight} kg</span>인 몸무게는</p>
+                    <p><span class="planet-highlight">${planet.name}</span>에 가면 약 <span class="highlight">${computedWeight} kg</span>이 됩니다.</p>
+                    <div class="planet-desc">
+                        <strong>🌌 한 줄 우주 상식:</strong> ${planet.description}<br>
+                        <span style="font-size: 0.8rem; display: inline-block; margin-top: 6px; color: var(--accent-color);">
+                            * 이곳의 중력은 지구의 약 <strong>${gravityPercent}%</strong> 수준입니다.
+                        </span>
+                    </div>
+                `;
+            }
+
+            // [사용성 개선] 입력창 타이핑 시 즉각 계산 (실시간 기능)
+            weightInput.addEventListener('input', processWeightConversion);
+
+            // [사용성 개선] 드롭다운 옵션 바꿀 때 즉시 변환 결과 갱신
+            planetSelect.addEventListener('change', processWeightConversion);
+
+            // [사용성 개선] 변환하기 버튼 클릭 시 한 번 더 명시적 계산 실행
+            calculateBtn.addEventListener('click', processWeightConversion);
+        });
+    </script>
+</body>
+</html>
